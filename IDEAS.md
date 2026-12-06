@@ -19,7 +19,7 @@ Ideas from the founder during playtesting. Record first; implement after priorit
 - Preserve the 120-minute founder work budget until explicitly rebalanced; distinguish simulated business hours from available founder labor. Define overnight handling and distribute revenues and costs without double counting. Keep the approved dark Studio design.
 
 ## 003 — Company progression and staged feature unlocks
-- Status: proposed, awaiting approval of thresholds; not implemented.
+- Status: implemented in v1.7.1 preview: revenue milestones, staged hiring limits, locked sidebar item with unlock requirement, level-up notification; existing employees grandfathered. Future scaling remains planned.
 - Founder wants the team feature to unlock as a next level, after business progress rather than at startup.
 - Proposed cumulative revenue milestones: Founder (start), Entrepreneur (€250, unlock one employee), Manager (€1,000, up to three employees), Director (€5,000, up to five employees), Magnate (€25,000, future multi-company expansion).
 - Hiring still requires available cash and the existing three-day reserve; revenue milestones do not waive liquidity constraints. Thresholds are provisional and should be tested across all six models. Future mechanics (departments, advanced automation, multi-company management) must remain marked as planned until implemented.
