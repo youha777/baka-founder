@@ -1,9 +1,504 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tuda Sjuda</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101116;color:#f3f4f6;font:14px/1.5 system-ui,sans-serif}#app{max-width:1000px;margin:auto;padding:20px}button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.35;cursor:not-allowed}.top,.line,.action,.foot{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:22px;font-weight:900;letter-spacing:-1px}.brand b{color:#b6f36b}.muted{color:#969aa8;font-size:12px}.tag{border:1px solid #343841;border-radius:20px;padding:5px 10px;color:#b6f36b;font-size:11px;letter-spacing:1px}.hero{padding:22px 0 16px}.hero h1{margin:0;font-size:32px;letter-spacing:-1.6px;line-height:1.15}.hero p{margin:8px 0;color:#a6a8b3}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.panel,.stat{background:#191b22;border:1px solid #2b2e38;border-radius:15px;padding:15px}.stat strong{font-size:25px;display:block;letter-spacing:-.8px;font-variant-numeric:tabular-nums}.green{color:#b6f36b}.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}.panel h2{font-size:15px;margin:0 0 12px}.chart{width:100%;height:auto;display:block}.actions{display:grid;gap:8px}.action{background:#22252d;border:1px solid #343842;border-radius:10px;padding:10px;color:#f4f4f5;text-align:left;width:100%}.action:hover:not(:disabled){border-color:#b6f36b}.action span{display:block}.action .sub{font-size:11px;color:#969aa8}.cost{white-space:nowrap;color:#c3c6d0;font-size:11px}.track{height:6px;border-radius:8px;background:#30333c;overflow:hidden;margin:6px 0 12px}.fill{height:100%;background:#b6f36b;border-radius:8px;transition:width .25s}.primary{background:#b6f36b;color:#15200e;border:none;border-radius:10px;padding:11px 16px;font-weight:800}.ghost{color:#a6a8b3;background:transparent;border:1px solid #353945;border-radius:8px;padding:6px 10px}.log{height:126px;overflow:auto;display:grid;align-content:start;gap:7px}.log div{border-bottom:1px solid #2b2e38;padding-bottom:6px;font-size:12px;color:#c8cad2}.price{width:75px;border:1px solid #383b45;background:#111318;color:#fff;border-radius:8px;padding:5px 8px}.notice{font-size:12px;color:#b6f36b;margin:8px 0 0}.foot{margin:14px 0 0}.small{font-size:11px;color:#9599a8}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kpi{font-size:22px;font-weight:750}.tab{font-variant-numeric:tabular-nums}@media(max-width:650px){#app{padding:12px}.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.hero h1{font-size:27px}.stat strong{font-size:23px}} 
-</style></head><body><main id="app"></main><script>
-(()=>{const root=document.getElementById('app');const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(n);const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));const start=()=>({day:1,cash:100,time:120,products:0,quality:20,audience:0,ads:0,price:14.9,revenue:0,sales:0,history:[],log:['День 1 · У тебя 100 € и 2 часа. Создай первый продукт.'],done:false});const SAVE_KEY="baka-founder-save-v1";function load(){try{const x=JSON.parse(localStorage.getItem(SAVE_KEY));if(x&&Number.isInteger(x.day)&&x.day>=1&&x.day<=30&&["cash","time","products","quality","audience","ads","price","revenue","sales"].every(k=>Number.isFinite(x[k]))&&Array.isArray(x.history)&&Array.isArray(x.log)&&x.log.every(t=>typeof t==="string")&&typeof x.done==="boolean")return x}catch(e){}return start()}let s=load();function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));return true}catch(e){return false}}const escapeText=t=>t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));function note(t){s.log.unshift(t);s.log=s.log.slice(0,30)}function act(type){if(s.done)return;let cost={make:70,improve:40,post:30,ads:10}[type];if(s.time<cost||((type==='improve'||type==='post'||type==='ads')&&!s.products)||(type==='ads'&&s.cash<8))return;s.time-=cost;if(type==='make'){s.products++;s.quality=clamp(s.quality+8,0,100);note('День '+s.day+' · Новый цифровой продукт опубликован.')}if(type==='improve'){s.quality=clamp(s.quality+15,0,100);note('День '+s.day+' · Улучшены дизайн и конверсия.')}if(type==='post'){s.audience+=22+Math.floor(s.quality/10);note('День '+s.day+' · Органический охват растёт.')}if(type==='ads'){s.cash-=8;s.ads+=1;note('День '+s.day+' · Запущена реклама за 8 €.')}render()}
-function next(){if(s.done)return;let traffic=s.products?Math.round(s.products*5+s.audience*.65+s.ads*75):0;let conv=clamp((.012+s.quality*.00065)*Math.pow(14.9/s.price,.8),.005,.15);let expected=traffic*conv;let r=((s.day*73+s.products*31+s.audience*11+s.ads*17)%97)/97;let sold=Math.floor(expected)+(r<expected%1?1:0);let rev=sold*s.price;let net=sold*(s.price*.895-.48);s.cash+=net;s.revenue+=rev;s.sales+=sold;s.history.push({net,rev,sold,traffic,cash:s.cash});note('День '+s.day+' · '+traffic+' визитов · '+sold+' продаж · '+money(net)+' после базовых комиссий.');s.ads=0;s.audience=Math.floor(s.audience*.92);if(s.day===30){s.done=true;note('Симуляция завершена. Итоговый баланс: '+money(s.cash)+'.')}else{s.day++;s.time=120}render()}
-function chart(){let h=s.history;let max=Math.max(100,...h.map(x=>x.cash));let pts=[{cash:100},...h].map((x,i)=>[35+i/30*460,128-x.cash/max*108]);let line=pts.map(p=>p.join(',')).join(' ');let area='35,128 '+line+' '+pts[pts.length-1][0]+',128';return `<svg class="chart" viewBox="0 0 510 155" role="img" aria-label="График баланса по дням"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b6f36b" stop-opacity=".25"/><stop offset="100%" stop-color="#b6f36b" stop-opacity="0"/></linearGradient></defs>${[20,56,92,128].map((y,i)=>`<line x1="35" x2="495" y1="${y}" y2="${y}" stroke="#333640" stroke-dasharray="3 4"/><text x="29" y="${y+4}" text-anchor="end" font-size="9" fill="#9296a4">${Math.round(max*(128-y)/108)}</text>`).join('')}<polygon points="${area}" fill="url(#g)"/><polyline points="${line}" fill="none" stroke="#b6f36b" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="3.5" fill="#b6f36b"/>${[0,10,20,30].map(d=>`<text x="${35+d/30*460}" y="148" fill="#9296a4" font-size="10" text-anchor="middle">${d} д.</text>`).join('')}</svg>`}
-function action(id,title,desc,cost){let disabled=s.done||s.time<({make:70,improve:40,post:30,ads:10}[id])||(id!=='make'&&!s.products)||(id==='ads'&&s.cash<8)||(id==='improve'&&s.quality>=100);return `<button class="action" data-act="${id}" ${disabled?'disabled':''}><span><b>${title}</b><span class="sub">${desc}</span></span><span class="cost">${cost} →</span></button>`}
-function render(){const saved=save();let last=s.history.at(-1);let net=s.cash-100;root.innerHTML=`<div class="top"><div class="brand">Tuda Sjuda<b>.</b> <span class="muted">v1.1</span></div><span class="tag">SIMULATION</span></div><div class="hero"><h1>Построй бизнес с нуля<span class="green">.</span></h1><p>30 дней · 100 € · 2 часа в день. Твои решения меняют результат.</p></div><div class="stats"><div class="stat"><div class="muted">Баланс</div><strong class="green">${money(s.cash)}</strong><div class="small">${net>=0?'+':''}${money(net)} к старту</div></div><div class="stat"><div class="muted">Выручка</div><strong>${money(s.revenue)}</strong><div class="small">${s.sales} продаж</div></div><div class="stat"><div class="muted">День</div><strong>${String(s.day).padStart(2,'0')}<span class="muted"> / 30</span></strong><div class="small">${s.time} мин. осталось</div></div><div class="stat"><div class="muted">Каталог</div><strong>${s.products}</strong><div class="small">цифровых товаров</div></div></div><div class="layout"><section class="panel"><div class="line"><h2>Динамика капитала</h2><span class="muted">EUR</span></div>${chart()}<div class="split"><div><div class="muted">Визиты вчера</div><div class="kpi">${last?.traffic??0}</div></div><div><div class="muted">Продажи вчера</div><div class="kpi">${last?.sold??0}</div></div></div><hr style="border:0;border-top:1px solid #30333c;margin:15px 0"><div class="line"><span>Качество продукта</span><b>${s.quality}%</b></div><div class="track"><div class="fill" style="width:${s.quality}%"></div></div><div class="line"><span>Органическая аудитория</span><b>${s.audience}</b></div><div class="track"><div class="fill" style="width:${Math.min(100,s.audience/3)}%"></div></div><div class="line"><label for="price">Цена товара (€)</label><input id="price" class="price" type="number" min="3" max="49" step="0.1" value="${s.price}" ${s.done?'disabled':''}></div></section><section class="panel"><h2>Твои решения</h2><div class="line"><span class="muted">Время на сегодня</span><b>${s.time}/120 мин</b></div><div class="track"><div class="fill" style="width:${s.time/120*100}%"></div></div><div class="actions">${action('make','＋ Создать продукт','Расширяет ассортимент и базовый трафик','70 мин')}${action('improve','✦ Улучшить продукт','Повышает качество и конверсию','40 мин')}${action('post','↗ Органическое продвижение','Публикации привлекают аудиторию','30 мин')}${action('ads','◎ Запустить рекламу','Платный трафик на текущий день','10 мин · 8 €')}</div><div class="foot"><span class="muted">${s.ads?'Реклама: '+money(s.ads*8):'Без активной рекламы'}</span><button class="primary" id="next" ${s.done?'disabled':''}>${s.day===30?'Завершить':'Следующий день'} →</button></div><div class="notice">${s.done?'Игра завершена — сравни результат с начальным капиталом.':s.cash>=250?'Цель 250 € достигнута! Продолжай или начни заново.':!s.products?'Начни с создания продукта.':'Цель: увеличить капитал до 250 € за 30 дней.'}</div></section></div><section class="panel" style="margin-top:12px"><div class="line"><h2>Журнал бизнеса</h2><button class="ghost" id="reset">Начать заново</button></div><div class="log">${s.log.map(t=>`<div>${escapeText(t)}</div>`).join('')}</div></section><p class="small">Игровая модель, не прогноз доходности. Продажи и трафик синтетические; условная комиссия 10,5% + 0,48 € за продажу. Без серверов, API и реальных платежей. ${saved?"Прогресс сохранён в этом браузере.":"Автосохранение недоступно в этом браузере."}</p>`;root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));root.querySelector('#next').onclick=next;root.querySelector('#reset').onclick=()=>{if(confirm("Начать игру заново? Текущий прогресс будет удалён.")){s=start();render()}};root.querySelector('#price').onchange=e=>{s.price=clamp(Number(e.target.value)||14.9,3,49);render()}}
-render()})();</script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuda Sjuda</title>
+  <style>
+    :root{
+      --bg:#121417;
+      --bg-soft:#171b20;
+      --panel:#1b2026;
+      --panel-2:#20262d;
+      --border:#2d353e;
+      --text:#edf1f4;
+      --muted:#96a1ad;
+      --accent:#b4d785;
+      --accent-2:#d7efb3;
+      --danger:#ef9a9a;
+      --shadow:0 10px 30px rgba(0,0,0,.22);
+      --radius:20px;
+      --radius-sm:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(circle at top, rgba(180,215,133,.08), transparent 28%),
+        linear-gradient(180deg,#121417 0%, #111317 100%);
+      color:var(--text);
+      font:14px/1.55 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing:.01em;
+    }
+    button,input{font:inherit}
+    button{cursor:pointer}
+    button:disabled{opacity:.42;cursor:not-allowed}
+    #app{max-width:1200px;margin:0 auto;padding:24px 18px 34px}
+    .shell{display:grid;gap:14px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      padding:14px 18px;border:1px solid rgba(255,255,255,.05);
+      border-radius:18px;background:rgba(27,32,38,.78);backdrop-filter: blur(8px);
+      box-shadow:var(--shadow);
+    }
+    .brand-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+    .logo{
+      width:42px;height:42px;border-radius:14px;
+      display:grid;place-items:center;font-weight:800;
+      color:#10150e;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      box-shadow:0 6px 20px rgba(180,215,133,.22);
+    }
+    .brand{display:flex;flex-direction:column;min-width:0}
+    .brand strong{font-size:18px;letter-spacing:-.03em}
+    .brand span{color:var(--muted);font-size:12px}
+    .day-pill{
+      padding:9px 12px;border-radius:999px;border:1px solid var(--border);
+      background:rgba(255,255,255,.03);font-size:12px;color:#d8dde3;white-space:nowrap;
+    }
+    .hero{
+      display:grid;grid-template-columns:1.25fr .9fr;gap:14px;
+    }
+    .hero-card,.focus-card,.card,.log-card{
+      background:linear-gradient(180deg, rgba(31,37,45,.95), rgba(24,29,35,.95));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .hero-card{padding:24px}
+    .hero-card h1{margin:0;font-size:34px;line-height:1.06;letter-spacing:-.05em}
+    .hero-card p{margin:10px 0 0;color:#b1bac4;max-width:58ch}
+    .hero-tags{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+    .tag{padding:7px 10px;border:1px solid var(--border);border-radius:999px;color:#dbe6cf;background:rgba(180,215,133,.07);font-size:12px}
+    .focus-card{padding:20px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+    .eyebrow{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.12em}
+    .focus-title{font-size:15px;color:#f2f5f7;font-weight:700}
+    .focus-text{color:#bcc5ce}
+    .focus-note{
+      padding:12px 14px;border-radius:16px;background:rgba(180,215,133,.08);
+      border:1px solid rgba(180,215,133,.18);color:#e6f1d6;font-size:13px;
+    }
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .stat{padding:18px}
+    .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+    .value{font-size:28px;line-height:1;font-weight:800;letter-spacing:-.05em}
+    .value.green{color:var(--accent-2)}
+    .sub{margin-top:8px;color:#b7c0ca;font-size:12px}
+    .main{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+    .card{padding:20px}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .section-head h2{margin:0;font-size:16px;letter-spacing:-.02em}
+    .section-head span{color:var(--muted);font-size:12px}
+    .chart-shell{padding:12px 12px 4px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:18px}
+    .chart{width:100%;height:auto;display:block}
+    .split-two{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+    .mini{
+      padding:14px;border-radius:16px;background:rgba(255,255,255,.025);
+      border:1px solid rgba(255,255,255,.05)
+    }
+    .mini strong{font-size:24px;display:block;letter-spacing:-.04em}
+    .progress-group{display:grid;gap:14px;margin-top:18px}
+    .line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .line span,.line label{color:#d8dde3}
+    .line b{font-size:13px}
+    .track{height:10px;border-radius:999px;background:#2b333c;overflow:hidden;border:1px solid rgba(255,255,255,.04)}
+    .fill{height:100%;border-radius:999px;background:linear-gradient(90deg, var(--accent), #d9efb8);transition:width .25s ease}
+    .price-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+    .price{
+      width:88px;border:1px solid var(--border);background:#12161b;color:#fff;
+      border-radius:12px;padding:10px 12px;outline:none;
+    }
+    .helper{margin-top:10px;color:var(--muted);font-size:12px}
+    .stack{display:grid;gap:12px}
+    .time-card,.ad-card{
+      padding:14px;border-radius:18px;background:rgba(255,255,255,.025);
+      border:1px solid rgba(255,255,255,.05)
+    }
+    .actions{display:grid;gap:10px}
+    .action{
+      width:100%;text-align:left;padding:14px 15px;border-radius:16px;
+      border:1px solid var(--border);background:linear-gradient(180deg, #232a32 0%, #1d232a 100%);
+      color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:12px;
+      transition:transform .16s ease,border-color .16s ease,background .16s ease;
+    }
+    .action:hover:not(:disabled){transform:translateY(-1px);border-color:rgba(180,215,133,.55);background:linear-gradient(180deg,#262f38 0%, #202730 100%)}
+    .action-main{display:flex;flex-direction:column;gap:2px}
+    .action-main b{font-size:14px}
+    .action-main span{font-size:12px;color:var(--muted)}
+    .cost{white-space:nowrap;font-size:12px;color:#dce7ce}
+    .primary-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .primary,.ghost{
+      border:none;border-radius:14px;padding:12px 16px;font-weight:700
+    }
+    .primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#141911;box-shadow:0 10px 20px rgba(180,215,133,.18)}
+    .ghost{background:transparent;border:1px solid var(--border);color:#d6dce3}
+    .notice{
+      margin-top:4px;padding:13px 14px;border-radius:16px;
+      background:rgba(180,215,133,.07);border:1px solid rgba(180,215,133,.15);
+      color:#e8f2da;font-size:13px;
+    }
+    .log-card{padding:18px}
+    .log-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .log-head h2{margin:0;font-size:16px}
+    .log{display:grid;gap:8px;max-height:280px;overflow:auto;padding-right:2px}
+    .log-item{
+      padding:12px 13px;border-radius:14px;background:rgba(255,255,255,.025);
+      border:1px solid rgba(255,255,255,.045);color:#d8dde4;font-size:13px
+    }
+    .footer-note{margin-top:2px;color:var(--muted);font-size:12px}
+    button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .value{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+    @media (max-width: 980px){
+      .hero,.main{grid-template-columns:1fr}
+      .main .stack{grid-row:1}
+      .stats{grid-template-columns:repeat(2,1fr)}
+    }
+    @media (max-width: 640px){
+      #app{padding:14px 12px 24px}
+      .topbar,.hero-card,.focus-card,.card,.log-card{border-radius:18px}
+      .hero-card h1{font-size:28px}
+      .stats{grid-template-columns:1fr 1fr;gap:10px}
+      .value{font-size:24px}
+      .split-two{grid-template-columns:1fr}
+      .primary-row{align-items:stretch}
+      .primary,.ghost{width:100%}
+      .price-row{align-items:flex-start;flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script>
+    (() => {
+      const root = document.getElementById('app');
+      const money = n => new Intl.NumberFormat('ru-RU', {style:'currency', currency:'EUR', maximumFractionDigits:2}).format(n);
+      const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+      const SAVE_KEY = 'baka-founder-save-v1';
+
+      const start = () => ({
+        day:1,
+        cash:100,
+        time:120,
+        products:0,
+        quality:20,
+        audience:0,
+        ads:0,
+        price:14.9,
+        revenue:0,
+        sales:0,
+        history:[],
+        log:['День 1 · У тебя 100 € и 2 часа. Начни с первого продукта.'],
+        done:false
+      });
+
+      function load(){
+        try {
+          const x = JSON.parse(localStorage.getItem(SAVE_KEY));
+          if (
+            x && Number.isInteger(x.day) && x.day >= 1 && x.day <= 30 &&
+            ['cash','time','products','quality','audience','ads','price','revenue','sales'].every(k => Number.isFinite(x[k])) &&
+            Array.isArray(x.history) && Array.isArray(x.log) && x.log.every(t => typeof t === 'string') &&
+            typeof x.done === 'boolean'
+          ) return x;
+        } catch(e){}
+        return start();
+      }
+
+      let s = load();
+
+      function save(){
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+          return true;
+        } catch(e){
+          return false;
+        }
+      }
+
+      const escapeText = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+      function note(t){
+        s.log.unshift(t);
+        s.log = s.log.slice(0, 40);
+      }
+
+      function getRecommendation(){
+        if (s.done) return 'Симуляция завершена. Можешь начать заново и попробовать другую стратегию.';
+        if (!s.products && s.time < 70) return 'Сегодня не хватит времени на продукт. Перейди к следующему дню.';
+        if (!s.products) return 'Сейчас лучший ход — создать первый продукт. Без него трафик и продажи не запустятся.';
+        if (s.time >= 40 && s.quality < 45) return 'Полезно улучшить продукт: качество напрямую влияет на конверсию.';
+        if (s.time >= 30 && s.audience < 35) return 'Органическое продвижение поможет накопить аудиторию без прямых расходов.';
+        if (s.cash >= 120 && s.time >= 10) return 'Можно протестировать рекламу, если нужен быстрый приток посетителей на сегодня.';
+        if (s.time < 10 || (s.time < 30 && s.cash < 8)) return 'Времени на доступные действия почти не осталось. Можно переходить к следующему дню.';
+        return 'Хороший темп. Сохраняй баланс между качеством продукта, охватом и количеством товаров.';
+      }
+
+      function getNotice(){
+        if (s.done) return 'Игра завершена — сравни итоговый баланс со стартовыми 100 €.';
+        if (s.cash >= 250) return 'Цель 250 € достигнута! Можешь продолжать или начать новую попытку.';
+        if (!s.products) return 'Начни с создания продукта, чтобы запустить свой первый мини-бизнес.';
+        return 'Цель: увеличить капитал до 250 € за 30 дней.';
+      }
+
+      function getTone(){
+        if (s.done) return 'Финиш';
+        if (!s.products) return 'Первый шаг';
+        if (s.cash >= 250) return 'Отличный результат';
+        if (s.cash >= 170) return 'Уверенный рост';
+        if (s.cash < 90) return 'Нужен аккуратный ход';
+        return 'Спокойный прогресс';
+      }
+
+      function act(type){
+        if (s.done) return;
+        const costMap = {make:70, improve:40, post:30, ads:10};
+        const cost = costMap[type];
+        if (
+          s.time < cost ||
+          ((type === 'improve' || type === 'post' || type === 'ads') && !s.products) ||
+          (type === 'ads' && s.cash < 8) ||
+          (type === 'improve' && s.quality >= 100)
+        ) return;
+
+        s.time -= cost;
+
+        if(type === 'make'){
+          s.products++;
+          s.quality = clamp(s.quality + 8, 0, 100);
+          note('День ' + s.day + ' · Новый цифровой продукт опубликован.');
+        }
+        if(type === 'improve'){
+          s.quality = clamp(s.quality + 15, 0, 100);
+          note('День ' + s.day + ' · Улучшены качество и конверсия продукта.');
+        }
+        if(type === 'post'){
+          s.audience += 22 + Math.floor(s.quality / 10);
+          note('День ' + s.day + ' · Органический охват продолжает расти.');
+        }
+        if(type === 'ads'){
+          s.cash -= 8;
+          s.ads += 1;
+          note('День ' + s.day + ' · Запущена реклама за 8 €.');
+        }
+        render();
+      }
+
+      function next(){
+        if (s.done) return;
+        const traffic = s.products ? Math.round(s.products * 5 + s.audience * .65 + s.ads * 75) : 0;
+        const conv = clamp((.012 + s.quality * .00065) * Math.pow(14.9 / s.price, .8), .005, .15);
+        const expected = traffic * conv;
+        const r = ((s.day * 73 + s.products * 31 + s.audience * 11 + s.ads * 17) % 97) / 97;
+        const sold = Math.floor(expected) + (r < expected % 1 ? 1 : 0);
+        const rev = sold * s.price;
+        const net = sold * (s.price * .895 - .48);
+
+        s.cash += net;
+        s.revenue += rev;
+        s.sales += sold;
+        s.history.push({net, rev, sold, traffic, cash:s.cash});
+
+        note('День ' + s.day + ' · ' + traffic + ' визитов · ' + sold + ' продаж · ' + money(net) + ' после базовых комиссий.');
+
+        s.ads = 0;
+        s.audience = Math.floor(s.audience * .92);
+
+        if (s.day === 30){
+          s.done = true;
+          note('Симуляция завершена. Итоговый баланс: ' + money(s.cash) + '.');
+        } else {
+          s.day++;
+          s.time = 120;
+        }
+        render();
+      }
+
+      function chart(){
+        const h = s.history;
+        const max = Math.max(100, ...h.map(x => x.cash));
+        const pts = [{cash:100}, ...h].map((x, i) => [34 + i / 30 * 470, 136 - x.cash / max * 112]);
+        const line = pts.map(p => p.join(',')).join(' ');
+        const area = '34,136 ' + line + ' ' + pts[pts.length - 1][0] + ',136';
+        return `<svg class="chart" viewBox="0 0 530 160" role="img" aria-label="График баланса по дням">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#b4d785" stop-opacity=".30"></stop>
+              <stop offset="100%" stop-color="#b4d785" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          ${[24,52,80,108,136].map(y => `<line x1="34" x2="504" y1="${y}" y2="${y}" stroke="#35404a" stroke-dasharray="4 5"></line>`).join('')}
+          ${[24,52,80,108,136].map(y => `<text x="27" y="${y+4}" text-anchor="end" font-size="10" fill="#8f9aa6">${Math.round(max * (136 - y) / 112)}</text>`).join('')}
+          <polygon points="${area}" fill="url(#g)"></polygon>
+          <polyline points="${line}" fill="none" stroke="#d8efb4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4" fill="#d8efb4"></circle>
+          ${[0,10,20,30].map(d => `<text x="${34 + d / 30 * 470}" y="153" fill="#8f9aa6" font-size="10" text-anchor="middle">${d} д.</text>`).join('')}
+        </svg>`;
+      }
+
+      function action(id, title, desc, cost){
+        const disabled = s.done ||
+          s.time < ({make:70, improve:40, post:30, ads:10}[id]) ||
+          (id !== 'make' && !s.products) ||
+          (id === 'ads' && s.cash < 8) ||
+          (id === 'improve' && s.quality >= 100);
+        return `<button class="action" data-act="${id}" ${disabled ? 'disabled' : ''}>
+          <span class="action-main"><b>${title}</b><span>${desc}</span></span>
+          <span class="cost">${cost}</span>
+        </button>`;
+      }
+
+      function render(){
+        const saved = save();
+        const last = s.history.at(-1);
+        const net = s.cash - 100;
+        const rec = getRecommendation();
+        root.innerHTML = `
+          <div class="shell">
+            <section class="topbar">
+              <div class="brand-wrap">
+                <div class="logo">TS</div>
+                <div class="brand">
+                  <strong>Tuda Sjuda</strong>
+                  <span>Бизнес-симулятор · v1.2</span>
+                </div>
+              </div>
+              <div class="day-pill">День ${String(s.day).padStart(2,'0')} / 30</div>
+            </section>
+
+            <section class="hero">
+              <div class="hero-card">
+                <div class="eyebrow">Лёгкий режим управления</div>
+                <h1>Строй маленький бизнес без перегруза.</h1>
+                <p>Всё просто: у тебя 30 дней, стартовый капитал 100 € и 2 часа в день. Выбирай понятные действия, следи за качеством продукта и постепенно наращивай продажи.</p>
+                <div class="hero-tags">
+                  <span class="tag">мягкий интерфейс</span>
+                  <span class="tag">понятные действия</span>
+                  <span class="tag">быстрый игровой цикл</span>
+                </div>
+              </div>
+              <div class="focus-card">
+                <div>
+                  <div class="eyebrow">Сейчас главное</div>
+                  <div class="focus-title">${getTone()}</div>
+                  <div class="focus-text">${rec}</div>
+                </div>
+                <div class="focus-note">Совет дня: ${!s.products ? 'создай первый продукт' : s.time >= 30 ? 'используй оставшееся время с пользой' : 'можно переходить к следующему дню'}.</div>
+              </div>
+            </section>
+
+            <section class="stats">
+              <div class="card stat">
+                <div class="label">Баланс</div>
+                <div class="value green">${money(s.cash)}</div>
+                <div class="sub">${net >= 0 ? '+' : ''}${money(net)} к старту</div>
+              </div>
+              <div class="card stat">
+                <div class="label">Выручка</div>
+                <div class="value">${money(s.revenue)}</div>
+                <div class="sub">${s.sales} продаж</div>
+              </div>
+              <div class="card stat">
+                <div class="label">Каталог</div>
+                <div class="value">${s.products}</div>
+                <div class="sub">цифровых товаров</div>
+              </div>
+              <div class="card stat">
+                <div class="label">Время сегодня</div>
+                <div class="value">${s.time}</div>
+                <div class="sub">минут доступно</div>
+              </div>
+            </section>
+
+            <section class="main">
+              <div class="card">
+                <div class="section-head">
+                  <h2>Обзор бизнеса</h2>
+                  <span>спокойная аналитика</span>
+                </div>
+                <div class="chart-shell">${chart()}</div>
+                <div class="split-two">
+                  <div class="mini">
+                    <div class="label">Визиты вчера</div>
+                    <strong>${last?.traffic ?? 0}</strong>
+                  </div>
+                  <div class="mini">
+                    <div class="label">Продажи вчера</div>
+                    <strong>${last?.sold ?? 0}</strong>
+                  </div>
+                </div>
+                <div class="progress-group">
+                  <div>
+                    <div class="line"><span>Качество продукта</span><b>${s.quality}%</b></div>
+                    <div class="track"><div class="fill" style="width:${s.quality}%"></div></div>
+                  </div>
+                  <div>
+                    <div class="line"><span>Органическая аудитория</span><b>${s.audience}</b></div>
+                    <div class="track"><div class="fill" style="width:${Math.min(100, s.audience / 3)}%"></div></div>
+                  </div>
+                </div>
+                <div class="price-row">
+                  <div>
+                    <div class="line" style="margin:0"><label for="price">Цена товара (€)</label></div>
+                    <div class="helper">Цена влияет на продажи: слишком высокая снижает конверсию.</div>
+                  </div>
+                  <input id="price" class="price" type="number" min="3" max="49" step="0.1" value="${s.price}" ${s.done ? 'disabled' : ''}>
+                </div>
+              </div>
+
+              <div class="card stack">
+                <div class="section-head" style="margin-bottom:0">
+                  <h2>Твои действия</h2>
+                  <span>что делать дальше</span>
+                </div>
+                <div class="time-card">
+                  <div class="line"><span>Время на сегодня</span><b>${s.time} / 120 мин</b></div>
+                  <div class="track"><div class="fill" style="width:${s.time / 120 * 100}%"></div></div>
+                </div>
+                <div class="actions">
+                  ${action('make','Создать продукт','Расширяет ассортимент и базовый трафик.','70 мин')}
+                  ${action('improve','Улучшить продукт','Повышает качество и вероятность покупки.','40 мин')}
+                  ${action('post','Органическое продвижение','Добавляет бесплатную аудиторию.','30 мин')}
+                  ${action('ads','Запустить рекламу','Даёт платный трафик на текущий день.','10 мин · 8 €')}
+                </div>
+                <div class="ad-card">
+                  <div class="line"><span>Реклама</span><b>${s.ads ? money(s.ads * 8) : '0 €'}</b></div>
+                  <div class="helper">${s.ads ? 'Рекламный бюджет активирован на текущий день.' : 'Сейчас активной рекламы нет.'}</div>
+                </div>
+                <div class="primary-row">
+                  <button class="primary" id="next" ${s.done ? 'disabled' : ''}>${s.day === 30 ? 'Завершить симуляцию' : 'Следующий день →'}</button>
+                  <button class="ghost" id="reset">Начать заново</button>
+                </div>
+                <div class="notice">${getNotice()}</div>
+              </div>
+            </section>
+
+            <section class="log-card">
+              <div class="log-head">
+                <h2>Журнал бизнеса</h2>
+                <span class="label" style="margin:0">последние события</span>
+              </div>
+              <div class="log">${s.log.map(t => `<div class="log-item">${escapeText(t)}</div>`).join('')}</div>
+            </section>
+
+            <div class="footer-note">Игровая модель, не прогноз доходности. Продажи и трафик синтетические; условная комиссия 10,5% + 0,48 € за продажу. Без серверов, API и реальных платежей. ${saved ? 'Прогресс сохранён в этом браузере.' : 'Автосохранение недоступно в этом браузере.'}</div>
+          </div>`;
+
+        root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+        root.querySelector('#next').onclick = next;
+        root.querySelector('#reset').onclick = () => {
+          if (confirm('Начать игру заново? Текущий прогресс будет удалён.')) {
+            s = start();
+            render();
+          }
+        };
+        root.querySelector('#price').onchange = e => {
+          s.price = clamp(Number(e.target.value) || 14.9, 3, 49);
+          render();
+        };
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
