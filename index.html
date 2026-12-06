@@ -165,340 +165,95 @@
       .primary,.ghost{width:100%}
       .price-row{align-items:flex-start;flex-direction:column}
     }
-  </style>
+  .compact{display:flex;justify-content:space-between;align-items:center;gap:16px}.compact h1{font-size:28px}.compact p{margin:6px 0 0}.model-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.model{text-align:left;color:var(--text);min-height:180px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}.model h2,.event h2{margin:0;font-size:19px}.model p,.event p{margin:0;color:#c0c9d1}.model small{color:var(--muted)}.model-link{margin-top:auto;color:var(--accent-2);font-weight:700}.model:hover{border-color:var(--accent)}.event{display:grid;gap:10px;border-color:#687c55}.event-options{display:flex;gap:8px;flex-wrap:wrap}.main{align-items:start}.stack{align-content:start}.card{min-width:0}.value{overflow-wrap:anywhere}.action:disabled{opacity:.55}.action:disabled .action-main span{color:#c3cbd2}.primary-row .primary{width:100%}.log-head .ghost{padding:7px 12px;width:auto}@media(max-width:850px){.model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.model-grid{grid-template-columns:1fr}.model{min-height:130px}.compact{align-items:flex-start;flex-direction:column}.compact .ghost{width:auto}.event-options button{width:100%}.stat{padding:14px}.value{font-size:22px}}
+</style>
 </head>
 <body>
   <main id="app"></main>
   <script>
-    (() => {
-      const root = document.getElementById('app');
-      const money = n => new Intl.NumberFormat('ru-RU', {style:'currency', currency:'EUR', maximumFractionDigits:2}).format(n);
-      const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-      const SAVE_KEY = 'baka-founder-save-v1';
-
-      const start = () => ({
-        day:1,
-        cash:100,
-        time:120,
-        products:0,
-        quality:20,
-        audience:0,
-        ads:0,
-        price:14.9,
-        revenue:0,
-        sales:0,
-        history:[],
-        log:['День 1 · У тебя 100 € и 2 часа. Начни с первого продукта.'],
-        done:false
-      });
-
-      function load(){
-        try {
-          const x = JSON.parse(localStorage.getItem(SAVE_KEY));
-          if (
-            x && Number.isInteger(x.day) && x.day >= 1 && x.day <= 30 &&
-            ['cash','time','products','quality','audience','ads','price','revenue','sales'].every(k => Number.isFinite(x[k])) &&
-            Array.isArray(x.history) && Array.isArray(x.log) && x.log.every(t => typeof t === 'string') &&
-            typeof x.done === 'boolean'
-          ) return x;
-        } catch(e){}
-        return start();
-      }
-
-      let s = load();
-
-      function save(){
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(s));
-          return true;
-        } catch(e){
-          return false;
-        }
-      }
-
-      const escapeText = t => t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-      function note(t){
-        s.log.unshift(t);
-        s.log = s.log.slice(0, 40);
-      }
-
-      function getRecommendation(){
-        if (s.done) return 'Симуляция завершена. Можешь начать заново и попробовать другую стратегию.';
-        if (!s.products && s.time < 70) return 'Сегодня не хватит времени на продукт. Перейди к следующему дню.';
-        if (!s.products) return 'Сейчас лучший ход — создать первый продукт. Без него трафик и продажи не запустятся.';
-        if (s.time >= 40 && s.quality < 45) return 'Полезно улучшить продукт: качество напрямую влияет на конверсию.';
-        if (s.time >= 30 && s.audience < 35) return 'Органическое продвижение поможет накопить аудиторию без прямых расходов.';
-        if (s.cash >= 120 && s.time >= 10) return 'Можно протестировать рекламу, если нужен быстрый приток посетителей на сегодня.';
-        if (s.time < 10 || (s.time < 30 && s.cash < 8)) return 'Времени на доступные действия почти не осталось. Можно переходить к следующему дню.';
-        return 'Хороший темп. Сохраняй баланс между качеством продукта, охватом и количеством товаров.';
-      }
-
-      function getNotice(){
-        if (s.done) return 'Игра завершена — сравни итоговый баланс со стартовыми 100 €.';
-        if (s.cash >= 250) return 'Цель 250 € достигнута! Можешь продолжать или начать новую попытку.';
-        if (!s.products) return 'Начни с создания продукта, чтобы запустить свой первый мини-бизнес.';
-        return 'Цель: увеличить капитал до 250 € за 30 дней.';
-      }
-
-      function getTone(){
-        if (s.done) return 'Финиш';
-        if (!s.products) return 'Первый шаг';
-        if (s.cash >= 250) return 'Отличный результат';
-        if (s.cash >= 170) return 'Уверенный рост';
-        if (s.cash < 90) return 'Нужен аккуратный ход';
-        return 'Спокойный прогресс';
-      }
-
-      function act(type){
-        if (s.done) return;
-        const costMap = {make:70, improve:40, post:30, ads:10};
-        const cost = costMap[type];
-        if (
-          s.time < cost ||
-          ((type === 'improve' || type === 'post' || type === 'ads') && !s.products) ||
-          (type === 'ads' && s.cash < 8) ||
-          (type === 'improve' && s.quality >= 100)
-        ) return;
-
-        s.time -= cost;
-
-        if(type === 'make'){
-          s.products++;
-          s.quality = clamp(s.quality + 8, 0, 100);
-          note('День ' + s.day + ' · Новый цифровой продукт опубликован.');
-        }
-        if(type === 'improve'){
-          s.quality = clamp(s.quality + 15, 0, 100);
-          note('День ' + s.day + ' · Улучшены качество и конверсия продукта.');
-        }
-        if(type === 'post'){
-          s.audience += 22 + Math.floor(s.quality / 10);
-          note('День ' + s.day + ' · Органический охват продолжает расти.');
-        }
-        if(type === 'ads'){
-          s.cash -= 8;
-          s.ads += 1;
-          note('День ' + s.day + ' · Запущена реклама за 8 €.');
-        }
-        render();
-      }
-
-      function next(){
-        if (s.done) return;
-        const traffic = s.products ? Math.round(s.products * 5 + s.audience * .65 + s.ads * 75) : 0;
-        const conv = clamp((.012 + s.quality * .00065) * Math.pow(14.9 / s.price, .8), .005, .15);
-        const expected = traffic * conv;
-        const r = ((s.day * 73 + s.products * 31 + s.audience * 11 + s.ads * 17) % 97) / 97;
-        const sold = Math.floor(expected) + (r < expected % 1 ? 1 : 0);
-        const rev = sold * s.price;
-        const net = sold * (s.price * .895 - .48);
-
-        s.cash += net;
-        s.revenue += rev;
-        s.sales += sold;
-        s.history.push({net, rev, sold, traffic, cash:s.cash});
-
-        note('День ' + s.day + ' · ' + traffic + ' визитов · ' + sold + ' продаж · ' + money(net) + ' после базовых комиссий.');
-
-        s.ads = 0;
-        s.audience = Math.floor(s.audience * .92);
-
-        if (s.day === 30){
-          s.done = true;
-          note('Симуляция завершена. Итоговый баланс: ' + money(s.cash) + '.');
-        } else {
-          s.day++;
-          s.time = 120;
-        }
-        render();
-      }
-
-      function chart(){
-        const h = s.history;
-        const max = Math.max(100, ...h.map(x => x.cash));
-        const pts = [{cash:100}, ...h].map((x, i) => [34 + i / 30 * 470, 136 - x.cash / max * 112]);
-        const line = pts.map(p => p.join(',')).join(' ');
-        const area = '34,136 ' + line + ' ' + pts[pts.length - 1][0] + ',136';
-        return `<svg class="chart" viewBox="0 0 530 160" role="img" aria-label="График баланса по дням">
-          <defs>
-            <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#b4d785" stop-opacity=".30"></stop>
-              <stop offset="100%" stop-color="#b4d785" stop-opacity="0"></stop>
-            </linearGradient>
-          </defs>
-          ${[24,52,80,108,136].map(y => `<line x1="34" x2="504" y1="${y}" y2="${y}" stroke="#35404a" stroke-dasharray="4 5"></line>`).join('')}
-          ${[24,52,80,108,136].map(y => `<text x="27" y="${y+4}" text-anchor="end" font-size="10" fill="#8f9aa6">${Math.round(max * (136 - y) / 112)}</text>`).join('')}
-          <polygon points="${area}" fill="url(#g)"></polygon>
-          <polyline points="${line}" fill="none" stroke="#d8efb4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
-          <circle cx="${pts.at(-1)[0]}" cy="${pts.at(-1)[1]}" r="4" fill="#d8efb4"></circle>
-          ${[0,10,20,30].map(d => `<text x="${34 + d / 30 * 470}" y="153" fill="#8f9aa6" font-size="10" text-anchor="middle">${d} д.</text>`).join('')}
-        </svg>`;
-      }
-
-      function action(id, title, desc, cost){
-        const disabled = s.done ||
-          s.time < ({make:70, improve:40, post:30, ads:10}[id]) ||
-          (id !== 'make' && !s.products) ||
-          (id === 'ads' && s.cash < 8) ||
-          (id === 'improve' && s.quality >= 100);
-        return `<button class="action" data-act="${id}" ${disabled ? 'disabled' : ''}>
-          <span class="action-main"><b>${title}</b><span>${desc}</span></span>
-          <span class="cost">${cost}</span>
-        </button>`;
-      }
-
-      function render(){
-        const saved = save();
-        const last = s.history.at(-1);
-        const net = s.cash - 100;
-        const rec = getRecommendation();
-        root.innerHTML = `
-          <div class="shell">
-            <section class="topbar">
-              <div class="brand-wrap">
-                <div class="logo">TS</div>
-                <div class="brand">
-                  <strong>Tuda Sjuda</strong>
-                  <span>Бизнес-симулятор · v1.2</span>
-                </div>
-              </div>
-              <div class="day-pill">День ${String(s.day).padStart(2,'0')} / 30</div>
-            </section>
-
-            <section class="hero">
-              <div class="hero-card">
-                <div class="eyebrow">Лёгкий режим управления</div>
-                <h1>Строй маленький бизнес без перегруза.</h1>
-                <p>Всё просто: у тебя 30 дней, стартовый капитал 100 € и 2 часа в день. Выбирай понятные действия, следи за качеством продукта и постепенно наращивай продажи.</p>
-                <div class="hero-tags">
-                  <span class="tag">мягкий интерфейс</span>
-                  <span class="tag">понятные действия</span>
-                  <span class="tag">быстрый игровой цикл</span>
-                </div>
-              </div>
-              <div class="focus-card">
-                <div>
-                  <div class="eyebrow">Сейчас главное</div>
-                  <div class="focus-title">${getTone()}</div>
-                  <div class="focus-text">${rec}</div>
-                </div>
-                <div class="focus-note">Совет дня: ${!s.products ? 'создай первый продукт' : s.time >= 30 ? 'используй оставшееся время с пользой' : 'можно переходить к следующему дню'}.</div>
-              </div>
-            </section>
-
-            <section class="stats">
-              <div class="card stat">
-                <div class="label">Баланс</div>
-                <div class="value green">${money(s.cash)}</div>
-                <div class="sub">${net >= 0 ? '+' : ''}${money(net)} к старту</div>
-              </div>
-              <div class="card stat">
-                <div class="label">Выручка</div>
-                <div class="value">${money(s.revenue)}</div>
-                <div class="sub">${s.sales} продаж</div>
-              </div>
-              <div class="card stat">
-                <div class="label">Каталог</div>
-                <div class="value">${s.products}</div>
-                <div class="sub">цифровых товаров</div>
-              </div>
-              <div class="card stat">
-                <div class="label">Время сегодня</div>
-                <div class="value">${s.time}</div>
-                <div class="sub">минут доступно</div>
-              </div>
-            </section>
-
-            <section class="main">
-              <div class="card">
-                <div class="section-head">
-                  <h2>Обзор бизнеса</h2>
-                  <span>спокойная аналитика</span>
-                </div>
-                <div class="chart-shell">${chart()}</div>
-                <div class="split-two">
-                  <div class="mini">
-                    <div class="label">Визиты вчера</div>
-                    <strong>${last?.traffic ?? 0}</strong>
-                  </div>
-                  <div class="mini">
-                    <div class="label">Продажи вчера</div>
-                    <strong>${last?.sold ?? 0}</strong>
-                  </div>
-                </div>
-                <div class="progress-group">
-                  <div>
-                    <div class="line"><span>Качество продукта</span><b>${s.quality}%</b></div>
-                    <div class="track"><div class="fill" style="width:${s.quality}%"></div></div>
-                  </div>
-                  <div>
-                    <div class="line"><span>Органическая аудитория</span><b>${s.audience}</b></div>
-                    <div class="track"><div class="fill" style="width:${Math.min(100, s.audience / 3)}%"></div></div>
-                  </div>
-                </div>
-                <div class="price-row">
-                  <div>
-                    <div class="line" style="margin:0"><label for="price">Цена товара (€)</label></div>
-                    <div class="helper">Цена влияет на продажи: слишком высокая снижает конверсию.</div>
-                  </div>
-                  <input id="price" class="price" type="number" min="3" max="49" step="0.1" value="${s.price}" ${s.done ? 'disabled' : ''}>
-                </div>
-              </div>
-
-              <div class="card stack">
-                <div class="section-head" style="margin-bottom:0">
-                  <h2>Твои действия</h2>
-                  <span>что делать дальше</span>
-                </div>
-                <div class="time-card">
-                  <div class="line"><span>Время на сегодня</span><b>${s.time} / 120 мин</b></div>
-                  <div class="track"><div class="fill" style="width:${s.time / 120 * 100}%"></div></div>
-                </div>
-                <div class="actions">
-                  ${action('make','Создать продукт','Расширяет ассортимент и базовый трафик.','70 мин')}
-                  ${action('improve','Улучшить продукт','Повышает качество и вероятность покупки.','40 мин')}
-                  ${action('post','Органическое продвижение','Добавляет бесплатную аудиторию.','30 мин')}
-                  ${action('ads','Запустить рекламу','Даёт платный трафик на текущий день.','10 мин · 8 €')}
-                </div>
-                <div class="ad-card">
-                  <div class="line"><span>Реклама</span><b>${s.ads ? money(s.ads * 8) : '0 €'}</b></div>
-                  <div class="helper">${s.ads ? 'Рекламный бюджет активирован на текущий день.' : 'Сейчас активной рекламы нет.'}</div>
-                </div>
-                <div class="primary-row">
-                  <button class="primary" id="next" ${s.done ? 'disabled' : ''}>${s.day === 30 ? 'Завершить симуляцию' : 'Следующий день →'}</button>
-                  <button class="ghost" id="reset">Начать заново</button>
-                </div>
-                <div class="notice">${getNotice()}</div>
-              </div>
-            </section>
-
-            <section class="log-card">
-              <div class="log-head">
-                <h2>Журнал бизнеса</h2>
-                <span class="label" style="margin:0">последние события</span>
-              </div>
-              <div class="log">${s.log.map(t => `<div class="log-item">${escapeText(t)}</div>`).join('')}</div>
-            </section>
-
-            <div class="footer-note">Игровая модель, не прогноз доходности. Продажи и трафик синтетические; условная комиссия 10,5% + 0,48 € за продажу. Без серверов, API и реальных платежей. ${saved ? 'Прогресс сохранён в этом браузере.' : 'Автосохранение недоступно в этом браузере.'}</div>
-          </div>`;
-
-        root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
-        root.querySelector('#next').onclick = next;
-        root.querySelector('#reset').onclick = () => {
-          if (confirm('Начать игру заново? Текущий прогресс будет удалён.')) {
-            s = start();
-            render();
-          }
-        };
-        root.querySelector('#price').onchange = e => {
-          s.price = clamp(Number(e.target.value) || 14.9, 3, 49);
-          render();
-        };
-      }
-
-      render();
-    })();
-  </script>
-</body>
-</html>
+(function app(E){
+ const root=document.getElementById("app"), key="tuda-sjuda-save-v1-3", oldKey="baka-founder-save-v1";
+ const money=n=>new Intl.NumberFormat("ru-RU",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(n);
+ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let s=null, choosing=false, journal=false;
+ try{const raw=localStorage.getItem(key);if(raw!==null){const x=JSON.parse(raw);if(E.valid(x))s=x}else{s=E.migrate(JSON.parse(localStorage.getItem(oldKey)))}}catch{}
+ function save(){try{localStorage.setItem(key,JSON.stringify(s));return true}catch{return false}}
+ function chart(){const vals=[100,...s.history.map(x=>x.cash)],hi=Math.max(100,...vals),lo=Math.min(0,...vals),y=v=>128-(v-lo)/(hi-lo||1)*106;let pts=vals.map((v,i)=>`${40+i/30*460},${y(v)}`).join(" ");return `<svg class="chart" viewBox="0 0 530 155" role="img" aria-label="Динамика капитала"><path d="M40 22H500 M40 75H500 M40 128H500" stroke="#39434d" stroke-dasharray="4 5"/><text x="35" y="25" text-anchor="end" fill="#a2aab3" font-size="10">${Math.round(hi)}</text><text x="35" y="130" text-anchor="end" fill="#a2aab3" font-size="10">${Math.round(lo)}</text><polyline points="${pts}" fill="none" stroke="#b4d785" stroke-width="3" stroke-linejoin="round"/><circle cx="${40+(vals.length-1)/30*460}" cy="${y(vals.at(-1))}" r="4" fill="#b4d785"/><text x="40" y="149" fill="#a2aab3" font-size="11">0</text><text x="500" y="149" text-anchor="end" fill="#a2aab3" font-size="11">30 дней</text></svg>`}
+ function header(){return `<header class="topbar"><div class="brand-wrap"><div class="logo">TS</div><div class="brand"><strong>Tuda Sjuda</strong><span>Бизнес-симулятор · v1.3</span></div></div>${s&&!choosing?`<div class="day-pill">День ${s.day} / 30</div>`:""}</header>`}
+ function render(){
+ if(!s||choosing){root.innerHTML=`<div class="shell">${header()}<section class="hero-card"><div class="eyebrow">Новая карьера</div><h1>Выбери свой бизнес.</h1><p>100 € · 30 дней · 2 часа в день. У каждого направления свои правила. Цель — увеличить капитал до 250 €.</p></section><div class="model-grid">${Object.entries(E.models).map(([id,m])=>`<button class="card model" data-model="${id}"><h2>${m.name}</h2><p>${m.desc}</p><small>${m.risk}</small><span class="model-link">Выбрать →</span></button>`).join("")}</div>${s?'<button class="ghost" id="cancel">Вернуться к текущей игре</button>':""}</div>`;
+ root.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{if(s&&!confirm("Начать новую карьеру? Текущая игра будет заменена."))return;s=E.start(b.dataset.model);choosing=false;save();render()});root.querySelector("#cancel")?.addEventListener("click",()=>{choosing=false;render()});return}
+ const m=E.models[s.model],last=s.history.at(-1),saved=save(),event=s.event?E.events[s.event.index]:null;
+ const recommend=m.actions.find(a=>!E.reason(s,a[0]));
+ const hint=s.done?"Карьера завершена. Попробуй другое направление.":event?"Сначала выбери решение в событии.":!recommend?"Доступных действий нет — заверши день.":s.model==="shop"&&!s.stock?"Закупи товар перед продажами.":s.model==="agency"&&s.orders?"Есть заказ: выдели время на выполнение.":s.model==="offline"&&!s.shift?"Купи материалы и открой смену, чтобы получить продажи.":s.model==="saas"&&!s.products?"Разработай первую функцию, чтобы запустить сервис.":s.model==="creator"&&s.audience>=80?"Проверь доступность рекламной интеграции.":"Распредели время между развитием и заработком.";
+ const lastNet=last?.net??0;
+ root.innerHTML=`<div class="shell">${header()}<section class="hero-card compact"><div><div class="eyebrow">Твоя компания</div><h1>${m.name}</h1><p>${hint}</p></div><button id="new" class="ghost">Новая карьера</button></section>
+ <section class="stats">${[["Баланс",money(s.cash),(s.cash>=100?"+":"")+money(s.cash-100)+" к старту"],["Выручка",money(s.revenue),"Без вычета расходов"],[m.metric,s[m.asset],"Текущий показатель"],["Время сегодня",s.time+" мин","из 120 минут"]].map((x,i)=>`<div class="card stat"><div class="label">${x[0]}</div><div class="value ${i===0?"green":""}">${x[1]}</div><div class="sub">${x[2]}</div></div>`).join("")}</section>
+ ${event?`<section class="card event"><div class="eyebrow">Событие дня · нужен выбор</div><h2>${event.title}</h2><p>${event.desc}</p><div class="event-options">${event.choices.map(c=>`<button class="ghost" data-choice="${c[0]}" ${s.cash<c[2]||s.time<(c[3]||0)?"disabled":""}>${c[1]}</button>`).join("")}</div></section>`:""}
+ <section class="main"><section class="card"><div class="section-head"><h2>Обзор бизнеса</h2><span>Спрос ${s.market>1.05?"высокий":s.market<.95?"низкий":"обычный"}</span></div><div class="chart-shell">${chart()}</div><div class="split-two"><div class="mini"><div class="label">Баланс за прошлый день</div><strong>${lastNet>=0?"+":""}${money(lastNet)}</strong></div><div class="mini"><div class="label">Расходы всего</div><strong>${money(s.spent)}</strong></div></div><div class="progress-group"><div><div class="line"><span>Качество</span><b>${s.quality}%</b></div><div class="track"><div class="fill" style="width:${s.quality}%"></div></div></div><div class="line"><span>Аудитория</span><b>${s.audience}</b></div><div class="line"><span>До цели 250 €</span><b>${money(Math.max(0,250-s.cash))}</b></div></div><div class="price-row"><label for="price">${m.unit} (€)<div class="helper">Высокая цена может уменьшить спрос.</div></label><input id="price" class="price" type="number" min="${m.min}" max="${m.max}" step=".01" value="${s.price}" ${s.done||event?"disabled":""}></div></section>
+ <section class="card stack"><div class="section-head"><h2>Твои действия</h2><span>${s.time} / 120 мин</span></div><div class="track"><div class="fill" style="width:${s.time/120*100}%"></div></div><div class="actions">${m.actions.map(a=>{let why=E.reason(s,a[0]);return `<button class="action" data-act="${a[0]}" ${why?"disabled":""}><span class="action-main"><b>${a[1]}</b><span>${why||a[2]}</span></span><span class="cost">${a[3]} мин${a[4]?" · "+a[4]+" €":""}</span></button>`}).join("")}</div>${s.model==="agency"?`<div class="helper">Отправлено предложений сегодня: ${s.pitches}. Ответы вечером.</div>`:s.model==="offline"?`<div class="helper">Смена: ${s.shift?"открыта":"закрыта"}. Без смены продаж не будет.</div>`:s.model==="saas"?`<div class="helper">Подписка оплачивается каждые 7 игровых дней. Клиенты могут уйти.</div>`:""}<div class="primary-row"><button class="primary" id="next" ${s.done||event?"disabled":""}>${s.day===30?"Завершить игру":"Завершить день →"}</button></div><div class="helper">${s.done?"Игра окончена.":s.time>0?"Оставшееся время сгорает в конце дня.":"Время на сегодня закончилось."}</div></section></section>
+ <section class="log-card"><div class="log-head"><h2>Последние события</h2><button class="ghost" id="journal">${journal?"Свернуть":"Весь журнал"}</button></div><div class="log">${s.log.slice(0,journal?40:3).map(t=>`<div class="log-item">${esc(t)}</div>`).join("")}</div></section><div class="footer-note">Условная игровая экономика, не прогноз реальных доходов. ${saved?"Прогресс сохранён в этом браузере.":"Не удалось сохранить прогресс."}</div></div>`;
+ root.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{if(E.act(s,b.dataset.act))render()});
+ root.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{if(E.choice(s,b.dataset.choice))render()});
+ root.querySelector("#next").onclick=()=>{if(E.next(s))render()};
+ root.querySelector("#new").onclick=()=>{choosing=true;render()};
+ root.querySelector("#journal").onclick=()=>{journal=!journal;render()};
+ root.querySelector("#price").onchange=e=>{let n=Number(e.target.value);if(Number.isFinite(n))s.price=Math.round(E.clamp(n,m.min,m.max)*100)/100;render()};
+ }
+ render()
+})((function engine(){
+ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), round=n=>Math.round(n*100)/100;
+ const models={
+ digital:{name:"Цифровые продукты",desc:"Создавай каталог, продавай файлы без склада.",risk:"Низкие расходы · масштабируемые продажи",price:15,min:3,max:49,unit:"Цена файла",metric:"Товары",asset:"products",actions:[["make","Создать продукт","Новый товар в каталоге",70,0],["improve","Улучшить продукт","Повышает конверсию",40,0],["post","Продвижение","Растит бесплатный охват",30,0],["ads","Реклама","75 дополнительных визитов",10,8]]},
+ shop:{name:"Интернет-магазин",desc:"Закупай товар, управляй запасами и наценкой.",risk:"Склад · риск непроданных запасов",price:14,min:8,max:35,unit:"Цена товара",metric:"На складе",asset:"stock",actions:[["stock","Закупить 5 товаров","Себестоимость 5 € за единицу",35,25],["make","Оформить витрину","Улучшает предложение и видимость",45,0],["post","Продвижение","Привлекает покупателей",30,0],["ads","Реклама","Дополнительные визиты",10,8]]},
+ agency:{name:"AI-агентство",desc:"Ищи клиентов и выполняй оплачиваемые заказы.",risk:"Активная работа · высокий чек",price:35,min:15,max:80,unit:"Цена заказа",metric:"Заказы в очереди",asset:"orders",actions:[["pitch","Найти клиентов","Создаёт потенциальные заказы",40,0],["deliver","Выполнить заказ","Оплата сразу после выполнения",60,0],["improve","Улучшить портфолио","Больше клиентов на отклик",30,0],["ads","Реклама услуг","Увеличивает число откликов",10,8]]},
+ saas:{name:"SaaS",desc:"Развивай сервис и набирай платных подписчиков.",risk:"Медленный старт · регулярная выручка",price:5,min:2,max:15,unit:"Цена за 7 дней",metric:"Подписчики",asset:"subs",actions:[["make","Разработать функцию","Улучшает сервис, первая функция запускает его",70,0],["improve","Исправить ошибки","Снижает отток подписчиков",40,0],["post","Найти пользователей","Привлекает посетителей",30,0],["ads","Реклама сервиса","Дополнительный трафик",10,8]]},
+ creator:{name:"Контент-мейкер",desc:"Расти в аудитории, выпускай контент и продавай рекламу.",risk:"Нестабильный охват · спонсоры",price:25,min:10,max:60,unit:"Цена интеграции",metric:"Подписчики",asset:"audience",actions:[["make","Выпустить ролик","Увеличивает аудиторию и каталог видео",60,0],["improve","Улучшить контент","Больше новых подписчиков за ролик",35,0],["post","Общаться с аудиторией","Удержание и рост аудитории",25,0],["sponsor","Рекламная интеграция","Доступна от 80 подписчиков, не чаще раза в 3 дня",45,0]]},
+ offline:{name:"Офлайн-бизнес",desc:"Начни с небольшого pop-up прилавка, продавай лично.",risk:"Материалы · ежедневные расходы",price:8,min:4,max:20,unit:"Цена продажи",metric:"Материалы, шт.",asset:"stock",actions:[["stock","Купить 10 наборов","Материалы по 2 € за набор",30,20],["make","Открыть смену","До 12 продаж за смену, аренда места",60,5],["post","Местное продвижение","Привлекает посетителей",25,0],["improve","Улучшить обслуживание","Повышает конверсию",30,0]]}
+ };
+ const start=(id)=>({model:id,day:1,cash:100,time:120,products:0,quality:20,audience:0,ads:0,price:models[id].price,revenue:0,sales:0,history:[],log:["День 1 · Старт: "+models[id].name+". Бюджет 100 €."],done:false,stock:0,orders:0,subs:0,cohorts:[],pitches:0,shift:false,lastSponsor:-9,spent:0,event:null,boost:1,market:1,actions:0});
+ function note(s,t){s.log.unshift("День "+s.day+" · "+t);s.log=s.log.slice(0,40)}
+ function spend(s,n){s.cash=round(s.cash-n);s.spent=round(s.spent+n)}
+ function earn(s,n,qty){s.cash=round(s.cash+n);s.revenue=round(s.revenue+n);s.sales+=qty}
+ function reason(s,id){const a=models[s.model].actions.find(x=>x[0]===id);if(!a)return "Недоступно";if(s.done)return "Игра завершена";if(s.event)return "Сначала реши событие";if(s.time<a[3])return "Не хватает времени";if(s.cash<a[4])return "Не хватает денег";if(id==="improve"&&s.quality>=100)return "Максимальное качество";if(s.model==="digital"&&id!=="make"&&!s.products)return "Сначала создай продукт";if(s.model==="saas"&&id!=="make"&&!s.products)return "Сначала запусти сервис";if(id==="deliver"&&!s.orders)return "Нет заказов";if(id==="sponsor"&&(s.audience<80||s.day-s.lastSponsor<3))return s.audience<80?"Нужно 80 подписчиков":"Пауза 3 дня";if(s.model==="offline"&&id==="make"&&(s.shift||!s.stock))return s.shift?"Смена уже открыта":"Сначала купи материалы";return ""}
+ function act(s,id){if(reason(s,id))return false;const a=models[s.model].actions.find(x=>x[0]===id);s.time-=a[3];spend(s,a[4]);s.actions++;
+ switch(id){
+ case "make": if(s.model==="offline"){s.shift=true;note(s,"Смена открыта. Продажи будут вечером.");break}
+ s.products++;s.quality=clamp(s.quality+8,0,100);if(s.model==="creator"){let n=18+Math.floor(s.quality*.6);s.audience+=n;note(s,"Ролик опубликован: +"+n+" подписчиков.")}else note(s,a[1]+": готово.");break;
+ case "stock":s.stock+=s.model==="shop"?5:10;note(s,"Запасы пополнены.");break;
+ case "improve":s.quality=clamp(s.quality+15,0,100);note(s,"Качество улучшено.");break;
+ case "post":s.audience+=s.model==="creator"?12:22+Math.floor(s.quality/10);note(s,"Аудитория выросла.");break;
+ case "ads":s.ads++;note(s,"Реклама запущена.");break;
+ case "pitch":s.pitches++;note(s,"Предложения отправлены. Ответы придут вечером.");break;
+ case "deliver":s.orders--;earn(s,s.price,1);note(s,"Заказ выполнен: +"+s.price+" €.");break;
+ case "sponsor":s.lastSponsor=s.day;earn(s,s.price,1);s.audience=Math.floor(s.audience*.94);note(s,"Интеграция оплачена. Часть аудитории ушла.");break;
+ }return true}
+ const events=[
+ {title:"Партнёрское предложение",desc:"Партнёр предлагает продвинуть бизнес. Заплатишь 12 € за более сильный спрос сегодня или сохранишь деньги?",choices:[["invest","Принять · 12 €",12],["skip","Отказаться",0]]},
+ {title:"Недовольный клиент",desc:"Можно потратить 30 минут на обратную связь и повысить качество или сэкономить время, но потерять часть репутации.",choices:[["fix","Разобраться · 30 мин",0,30],["ignore","Пропустить · −8 качества",0]]},
+ {title:"Новый конкурент",desc:"В нише появился конкурент. Снизь цену на 15% или оставь её и прими временное падение спроса.",choices:[["discount","Снизить цену",0],["hold","Оставить цену",0]]},
+ {title:"Неожиданный интерес",desc:"Тебя заметила новая аудитория. Потрать 25 минут на продвижение или спокойно продолжай.",choices:[["viral","Использовать шанс · 25 мин",0,25],["skip","Продолжить",0]]}
+ ];
+ function choice(s,id){if(!s.event||s.done)return false;const e=events[s.event.index],c=e.choices.find(x=>x[0]===id);if(!c||s.cash<c[2]||s.time<(c[3]||0))return false;spend(s,c[2]);s.time-=c[3]||0;switch(id){case "invest":s.boost=1.7;break;case "fix":s.quality=clamp(s.quality+12,0,100);break;case "ignore":s.quality=clamp(s.quality-8,0,100);break;case "discount":s.price=round(Math.max(models[s.model].min,s.price*.85));break;case "hold":s.boost=.65;break;case "viral":s.audience+=45;s.boost=1.25;break}note(s,e.title+": "+c[1]+".");s.event=null;return true}
+ function next(s){if(s.done||s.event)return false;
+ const m=s.model, factor=s.market*s.boost, base=clamp((.015+s.quality*.00065)*Math.pow(models[m].price/s.price,.85),.005,.20);
+ const before=s.revenue, beforeSales=s.sales;let traffic=0,sold=0;
+ const draw=(n,seed=0)=>Math.max(0,Math.floor(n)+((((s.day*73+s.products*31+s.audience*11+s.ads*17+seed*37)%97)/97)<n%1?1:0));
+ if(m==="digital"){traffic=s.products?Math.round((s.products*5+s.audience*.65+s.ads*75)*factor):0;sold=draw(traffic*base);earn(s,sold*s.price,sold);spend(s,sold*(s.price*.105+.48))}
+ if(m==="shop"){traffic=Math.round((s.products*9+s.audience*.6+s.ads*60+8)*factor);sold=Math.min(s.stock,draw(traffic*base));s.stock-=sold;earn(s,sold*s.price,sold);spend(s,sold*.8)}
+ if(m==="agency"){traffic=s.pitches*5+s.ads*12;let leads=draw(traffic*clamp((.12+s.quality*.004)*Math.pow(35/s.price,.7)*factor,0,.7),2);s.orders+=leads;note(s,"Новые заказы: "+leads+".");s.pitches=0}
+ if(m==="saas"){traffic=s.products?Math.round((s.products*8+s.audience*.5+s.ads*65)*factor):0;let added=draw(traffic*base,3);let due=s.cohorts.filter(x=>x.day<=s.day),future=s.cohorts.filter(x=>x.day>s.day);let renewed=due.reduce((sum,c)=>sum+Math.max(0,c.n-draw(c.n*clamp(.24-s.quality*.0018,.04,.24),4)),0);if(added+renewed)future.push({day:s.day+7,n:added+renewed});s.cohorts=future;s.subs=future.reduce((n,c)=>n+c.n,0);earn(s,(added+renewed)*s.price,added+renewed);spend(s,(added+renewed)*.35);note(s,"Новые подписки: "+added+" · продления: "+renewed+".")}
+ if(m==="creator"){traffic=Math.round(s.audience*(.5+s.quality*.008)*factor);let growth=draw(traffic*.035,5);s.audience+=growth;note(s,"Охват "+traffic+" · новых подписчиков "+growth+".")}
+ if(m==="offline"&&s.shift){traffic=Math.round((14+s.audience*.45)*factor);sold=Math.min(s.stock,12,draw(traffic*clamp((.18+s.quality*.004)*Math.pow(8/s.price,.7),.03,.75),6));s.stock-=sold;earn(s,sold*s.price,sold);s.shift=false}
+ s.history.push({net:round(s.cash-(s.history.at(-1)?.cash??100)),rev:round(s.revenue-(s.history.reduce((sum,x)=>sum+(x.rev||0),0))),sold:s.sales-(s.history.reduce((sum,x)=>sum+(x.sold||0),0)),traffic,cash:s.cash});
+ note(s,"Итог дня: "+traffic+" контактов · баланс "+s.cash.toFixed(2)+" €.");
+ s.ads=0;s.boost=1;if(m!=="creator")s.audience=Math.floor(s.audience*.92);else s.audience=Math.floor(s.audience*.99);
+ if(s.day===30){s.done=true;note(s,"Симуляция завершена.");return true}
+ s.day++;s.time=120;s.actions=0;s.market=[.82,1,1.15,1.3,.95][(s.day*7+Object.keys(models).indexOf(m))%5];
+ if(s.day%4===0)s.event={index:(Math.floor(s.day/4)-1+Object.keys(models).indexOf(m))%events.length};return true
+ }
+ function valid(s){return s&&Object.hasOwn(models,s.model)&&Number.isInteger(s.day)&&s.day>=1&&s.day<=30&&["cash","time","products","quality","audience","ads","price","revenue","sales","stock","orders","subs","pitches","lastSponsor","spent","boost","market","actions"].every(k=>Number.isFinite(s[k]))&&Array.isArray(s.history)&&s.history.every(x=>x&&Number.isFinite(x.cash))&&Array.isArray(s.log)&&s.log.every(x=>typeof x==="string")&&Array.isArray(s.cohorts)&&s.cohorts.every(x=>Number.isFinite(x.n)&&Number.isFinite(x.day))&&typeof s.done==="boolean"&&(!s.event||events[s.event.index])}
+ function migrate(old){if(!old||!Number.isInteger(old.day)||old.day<1||old.day>30||!["cash","time","products","quality","audience","ads","price","revenue","sales"].every(k=>Number.isFinite(old[k]))||!Array.isArray(old.history)||!Array.isArray(old.log))return null;if(old.day===1&&!old.products&&!old.sales&&old.time===120)return null;let s={...start("digital"),...old,model:"digital",event:null};s.spent=Math.max(0,round(100+s.revenue-s.cash));return valid(s)?s:null}
+ return {models,start,reason,act,next,events,choice,valid,migrate,clamp};
+})());
+</script></body></html>
