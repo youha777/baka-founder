@@ -17,3 +17,10 @@ Ideas from the founder during playtesting. Record first; implement after priorit
 - Projects progress, orders arrive, sales occur and notifications appear throughout the simulated day. Pause to change plans and resume at 1×, 2× or 5×; multipliers accelerate the clock, not instant daily settlement.
 - Retain the daily briefing (idea 001). Avoid mandatory repeated clicks; stop for critical decisions and allow routine reports to accumulate at high speed.
 - Preserve the 120-minute founder work budget until explicitly rebalanced; distinguish simulated business hours from available founder labor. Define overnight handling and distribute revenues and costs without double counting. Keep the approved dark Studio design.
+
+## 003 — Company progression and staged feature unlocks
+- Status: proposed, awaiting approval of thresholds; not implemented.
+- Founder wants the team feature to unlock as a next level, after business progress rather than at startup.
+- Proposed cumulative revenue milestones: Founder (start), Entrepreneur (€250, unlock one employee), Manager (€1,000, up to three employees), Director (€5,000, up to five employees), Magnate (€25,000, future multi-company expansion).
+- Hiring still requires available cash and the existing three-day reserve; revenue milestones do not waive liquidity constraints. Thresholds are provisional and should be tested across all six models. Future mechanics (departments, advanced automation, multi-company management) must remain marked as planned until implemented.
+- UX: locked sections show requirement and progress; reaching a new level triggers a celebratory notification. Preserve the Studio design and existing careers.
