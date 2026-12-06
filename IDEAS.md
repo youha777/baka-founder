@@ -10,3 +10,10 @@ Ideas from the founder during playtesting. Record first; implement after priorit
 - Suggested additions: cash flow, finished projects, changes in demand and competition, significant expenses, and alerts requiring attention. Clearly distinguish revenue from profit and customers from transactions or followers.
 - UX proposal: optional daily pop-up at manual/normal speed; at accelerated speed, collect ordinary updates in a notification feed and pause only for critical decisions (or let the player choose). Avoid turning the planner into a clicker again.
 - Use the approved dark Studio visual system. Show comparisons only when data exists; avoid misleading metrics.
+
+## 002 — Live intraday simulation and meaningful speed controls
+- Status: approved concept, not implemented.
+- Founder prefers an internal clock to automatic day skipping. Example workday: 09:00–18:00; exact hours and pace to be tuned.
+- Projects progress, orders arrive, sales occur and notifications appear throughout the simulated day. Pause to change plans and resume at 1×, 2× or 5×; multipliers accelerate the clock, not instant daily settlement.
+- Retain the daily briefing (idea 001). Avoid mandatory repeated clicks; stop for critical decisions and allow routine reports to accumulate at high speed.
+- Preserve the 120-minute founder work budget until explicitly rebalanced; distinguish simulated business hours from available founder labor. Define overnight handling and distribute revenues and costs without double counting. Keep the approved dark Studio design.
