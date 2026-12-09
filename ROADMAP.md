@@ -32,3 +32,14 @@ Decision: pause additional holding administration (shared departments, extra man
 - v2.0: coherent first release; defer online services and monetization until gameplay is validated and infrastructure costs are assessed.
 
 Backlog: investors and equity (not implemented), shared holding departments, director-managed intercompany agreements, richer market competition. Revisit only when they improve meaningful choices rather than add administrative work.
+
+## 2.0 — Studio release
+
+- v1.9.4.1–2: team utilization, maintenance diagnostics, configurable warehouse and bulk purchases.
+- v1.9.5: wages, opportunities and event stakes scale with trading turnover.
+- v1.9.6: approved Studio dashboard and navigation.
+- v1.9.7–1: simulation testing, business balance fixes, creator monetization panel.
+- v1.9.8: onboarding, advisor, alert center, notification preferences, local JSON save transfer.
+- v2.0: default public entry point, archived v1.4, unchanged engine and save storage.
+
+Next: manual browser/mobile QA, feedback from first-time players, 2.0.x bug fixes and balance adjustments. No online services, monetization or new major mechanics until the core experience is validated. Automated checks are not a substitute for real player testing.
