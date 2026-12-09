@@ -20,3 +20,15 @@ Product direction: accessible economic strategy, not a clicker. Complex decision
 - Reveal complexity gradually.
 - Avoid repetitive daily button presses; choices should have meaningful long-term consequences.
 - Design and game-state changes should be separated where practical; maintain existing saves.
+
+## Revised release plan — gameplay first
+
+Decision: pause additional holding administration (shared departments, extra management screens). Deep economy inside, simple controls outside. The existing mechanics are enough to test whether the core game is fun.
+
+- v1.9.4 (implemented): optional timed business opportunities with a choice of difficulty, achievements, eight event scenarios, existing navigation retained. Initial reward values and pacing are provisional.
+- v1.9.5: balance all six models, passive income, prices, costs, delegation, credit and holding progression; compare active and idle careers.
+- v1.9.6: visual feedback, clearer information hierarchy, streamlined screens and responsive layout.
+- v1.9.7: end-to-end playtesting, onboarding, persistence, bugs and long-term progression.
+- v2.0: coherent first release; defer online services and monetization until gameplay is validated and infrastructure costs are assessed.
+
+Backlog: investors and equity (not implemented), shared holding departments, director-managed intercompany agreements, richer market competition. Revisit only when they improve meaningful choices rather than add administrative work.
